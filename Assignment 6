@@ -1,0 +1,72 @@
+"""BT-101 Engineering Chemistry - Programming Assignment 6
+Wavelength to Frequency Conversion (IR spectroscopy)
+
+Input  : wavelength in micrometres (um)
+Output : 1. Frequency   v  = c / lambda      (Hz)
+         2. Wavenumber  v~ = 1 / lambda      (cm^-1)
+  c = speed of light = 3.0 x 10^8 m/s
+  lambda (m)  = lambda (um) x 10^-6
+  lambda (cm) = lambda (um) x 10^-4   ->   wavenumber (cm^-1) = 10000 / lambda (um)
+
+Run : python assignment6_wavelength_frequency.py
+"""
+
+C = 3.0e8   # speed of light in m/s
+
+
+def read_positive(prompt):
+    while True:
+        try:
+            x = float(input(prompt))
+            if x > 0:
+                return x
+        except ValueError:
+            pass
+        print("  Invalid input. Please enter a number greater than 0.")
+
+
+def convert():
+    lambda_um = read_positive("\nEnter wavelength in micrometres (um): ")
+
+    lambda_m = lambda_um * 1e-6               # metres
+    freq = C / lambda_m                        # Hz
+    wavenumber = 1.0 / (lambda_um * 1e-4)      # cm^-1
+
+    print("\n------------------- RESULT -------------------")
+    print(f"Wavelength  : {lambda_um:g} um  ({lambda_m:.4e} m)")
+    print(f"1. Frequency   (v = c / lambda)  : {freq:.4e} Hz  ({freq / 1e12:.2f} THz)")
+    print(f"2. Wavenumber  (v~ = 1 / lambda) : {wavenumber:.2f} cm^-1")
+    print("----------------------------------------------")
+
+    # Helpful note: where this falls on the spectrum
+    if lambda_um < 0.38:
+        print("Region: ultraviolet / shorter")
+    elif lambda_um < 0.78:
+        print("Region: visible light")
+    elif lambda_um < 2.5:
+        print("Region: near infrared")
+    elif lambda_um <= 25.0:
+        print("Region: mid infrared (the range used in IR spectroscopy, 400-4000 cm^-1)")
+    else:
+        print("Region: far infrared or longer")
+
+
+def main():
+    while True:
+        print("\n=============================================")
+        print("   WAVELENGTH TO FREQUENCY CONVERSION")
+        print("=============================================")
+        print("1. Convert a wavelength (um) to frequency and wavenumber")
+        print("0. Exit")
+        choice = input("Enter your choice: ").strip()
+        if choice == "1":
+            convert()
+        elif choice == "0":
+            print("Goodbye!")
+            break
+        else:
+            print("Invalid choice. Try again.")
+
+
+if __name__ == "__main__":
+    main()
