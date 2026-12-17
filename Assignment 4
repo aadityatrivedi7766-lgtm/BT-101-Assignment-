@@ -1,0 +1,232 @@
+"""BT-101 Engineering Chemistry - Programming Assignment 4
+Polymer Classification and Identification (Unit IV - Polymer and Polymerization)
+
+Menu-driven polymer identification system.
+  * Search a polymer by name -> type (thermoplastic / thermosetting), monomer(s),
+    properties and engineering applications.
+  * Covers the 10 required polymers.
+  * Additional task: biodegradable polymers are kept in a separate list / menu.
+
+Run : python assignment4_polymer_identification.py
+"""
+import re
+
+ELASTOMER_NOTE = ("Elastomer (synthetic rubber; cross-linked on vulcanisation, "
+                  "so it behaves as a thermoset, not a thermoplastic)")
+
+# Each polymer: name, aliases (normalised), type, monomers, properties, applications, biodegradable
+POLYMERS = [
+    # ---------------- the ten required polymers ----------------
+    dict(name="PVC (Polyvinyl chloride)",
+         aliases=["pvc", "polyvinylchloride"],
+         type="Thermoplastic",
+         monomers="Vinyl chloride (CH2=CHCl)",
+         properties="Rigid and strong; good chemical, weather and flame resistance; good electrical "
+                    "insulator; can be made flexible by adding plasticisers; poor heat stability.",
+         applications="Water and sewage pipes, cable insulation, window frames, flooring, rainwear, bottles.",
+         bio=False),
+    dict(name="PMMA (Polymethyl methacrylate, Plexiglass / Perspex)",
+         aliases=["pmma", "polymethylmethacrylate", "plexiglass", "perspex", "acrylic", "lucite"],
+         type="Thermoplastic",
+         monomers="Methyl methacrylate (CH2=C(CH3)COOCH3)",
+         properties="Highly transparent (about 92% light transmission); hard and rigid; good weather and "
+                    "UV resistance; lighter and more shatter-resistant than glass; scratches easily.",
+         applications="Aircraft windows and canopies, lenses, signboards, light covers, display cases, "
+                      "dentures, aquariums.",
+         bio=False),
+    dict(name="Teflon (PTFE, Polytetrafluoroethylene)",
+         aliases=["teflon", "ptfe", "polytetrafluoroethylene"],
+         type="Thermoplastic (very high melt viscosity; processed by sintering)",
+         monomers="Tetrafluoroethylene (CF2=CF2)",
+         properties="Excellent resistance to chemicals and solvents; very low coefficient of friction; "
+                    "non-stick; stable up to about 260 C; outstanding electrical insulation.",
+         applications="Non-stick coatings on cookware, gaskets, seals, bearings, chemical-plant linings, "
+                      "insulation of wires and cables.",
+         bio=False),
+    dict(name="Nylon-6",
+         aliases=["nylon6", "polyamide6", "pa6", "perlon"],
+         type="Thermoplastic",
+         monomers="Caprolactam (by ring-opening polymerisation)",
+         properties="Tough, strong and elastic; high abrasion resistance; good fatigue resistance; "
+                    "absorbs moisture; melting point about 215 C.",
+         applications="Textile fibres, ropes, fishing nets, tyre cords, gears, bearings, bristles.",
+         bio=False),
+    dict(name="Nylon-6,6",
+         aliases=["nylon66", "polyamide66", "pa66"],
+         type="Thermoplastic",
+         monomers="Hexamethylenediamine + Adipic acid (condensation polymerisation)",
+         properties="Higher strength, stiffness and melting point (about 265 C) than nylon-6; good "
+                    "abrasion resistance; low friction; absorbs some moisture.",
+         applications="Fabrics and carpets, tyre cords, gears, bearings, bushes, zips, brush bristles, "
+                      "automobile parts.",
+         bio=False),
+    dict(name="Polyester (PET / Terylene / Dacron)",
+         aliases=["polyester", "pet", "polyethyleneterephthalate", "terylene", "dacron"],
+         type="Thermoplastic",
+         monomers="Ethylene glycol + Terephthalic acid (or dimethyl terephthalate)",
+         properties="High tensile strength; crease and wrinkle resistance; low moisture absorption; good "
+                    "resistance to chemicals and sunlight; good dimensional stability.",
+         applications="Clothing fibres, bottles and packaging, films, tyre cords, ropes, sails, "
+                      "conveyor belts.",
+         bio=False),
+    dict(name="Phenol-formaldehyde resin (Bakelite)",
+         aliases=["phenolformaldehyde", "phenolformaldehyderesin", "bakelite", "pf", "pfresin"],
+         type="Thermosetting",
+         monomers="Phenol + Formaldehyde",
+         properties="Hard, rigid and brittle; excellent heat resistance; good electrical insulator; "
+                    "resistant to acids; cannot be remelted once set; usually dark coloured.",
+         applications="Electrical switches, plugs and sockets, handles of cookware, laminates, brake "
+                      "linings, distributor caps, adhesives.",
+         bio=False),
+    dict(name="Urea-formaldehyde resin",
+         aliases=["ureaformaldehyde", "ureaformaldehyderesin", "uf", "ufresin"],
+         type="Thermosetting",
+         monomers="Urea + Formaldehyde",
+         properties="Hard, scratch resistant and colourless (can be coloured easily); good electrical "
+                    "insulation; poor resistance to water and weather.",
+         applications="Adhesives for plywood and particle board, buttons, laminates, electrical fittings, "
+                      "bottle caps, moulded articles.",
+         bio=False),
+    dict(name="Buna-N (Nitrile rubber, NBR)",
+         aliases=["bunan", "nbr", "nitrilerubber", "nitrile", "gren"],
+         type=ELASTOMER_NOTE,
+         monomers="1,3-Butadiene + Acrylonitrile",
+         properties="Excellent resistance to oils, fuels and solvents; good abrasion resistance; good "
+                    "heat resistance; poor resistance to ozone.",
+         applications="Oil seals and gaskets, fuel hoses, fuel-tank linings, conveyor belts, printing "
+                      "rollers, oil-resistant gloves.",
+         bio=False),
+    dict(name="Buna-S (SBR, Styrene butadiene rubber)",
+         aliases=["bunas", "sbr", "styrenebutadienerubber", "grs"],
+         type=ELASTOMER_NOTE,
+         monomers="1,3-Butadiene (about 75%) + Styrene (about 25%)",
+         properties="Very good abrasion resistance; good ageing resistance; high load-bearing capacity; "
+                    "poor resistance to oils, fuels and ozone.",
+         applications="Tyres and tread, shoe soles, conveyor belts, gaskets, hoses, floor tiles, "
+                      "insulation of wires.",
+         bio=False),
+
+    # ---------------- biodegradable polymers (additional task) ----------------
+    dict(name="PHBV (Poly-3-hydroxybutyrate-co-3-hydroxyvalerate)",
+         aliases=["phbv", "phb", "polyhydroxybutyrate"],
+         type="Thermoplastic (biodegradable)",
+         monomers="3-Hydroxybutanoic acid + 3-Hydroxypentanoic acid",
+         properties="Biodegradable by microorganisms into CO2 and water; tough and less brittle than PHB; "
+                    "good barrier properties.",
+         applications="Packaging, orthopaedic devices, controlled drug release, disposable items, "
+                      "agricultural films.",
+         bio=True),
+    dict(name="PLA (Polylactic acid)",
+         aliases=["pla", "polylacticacid", "polylactide"],
+         type="Thermoplastic (biodegradable)",
+         monomers="Lactic acid (via lactide)",
+         properties="Made from renewable resources (corn starch, sugar cane); transparent; stiff and "
+                    "strong; biodegradable under composting conditions.",
+         applications="Food packaging, disposable cutlery, 3D-printing filament, surgical sutures, implants.",
+         bio=True),
+    dict(name="PGA (Polyglycolic acid)",
+         aliases=["pga", "polyglycolicacid"],
+         type="Thermoplastic (biodegradable)",
+         monomers="Glycolic acid",
+         properties="Highly crystalline; high strength; hydrolyses in the body to harmless products.",
+         applications="Absorbable surgical sutures, tissue-engineering scaffolds, drug delivery.",
+         bio=True),
+    dict(name="PCL (Polycaprolactone)",
+         aliases=["pcl", "polycaprolactone"],
+         type="Thermoplastic (biodegradable)",
+         monomers="Caprolactone (epsilon-caprolactone)",
+         properties="Low melting point (about 60 C); flexible and tough; slowly biodegradable.",
+         applications="Drug-delivery systems, biomedical implants, 3D-printing, compostable bags and films.",
+         bio=True),
+    dict(name="Nylon-2-nylon-6",
+         aliases=["nylon2nylon6", "nylon2nylon"],
+         type="Thermoplastic (biodegradable)",
+         monomers="Glycine (aminoethanoic acid) + Amino caproic acid",
+         properties="Alternating polyamide; biodegradable because of the amide link of glycine units.",
+         applications="Packaging material and biodegradable fibres.",
+         bio=True),
+]
+
+
+def normalise(text):
+    """Lower-case and keep only letters/digits: 'Nylon-6,6', 'nylon 66' and 'NYLON66' all match."""
+    return re.sub(r"[^a-z0-9]", "", text.lower())
+
+
+def find_polymer(query):
+    q = normalise(query)
+    if not q:
+        return None
+    for p in POLYMERS:
+        if normalise(p["name"]) == q or q in p["aliases"]:
+            return p
+    return None
+
+
+def print_polymer(p):
+    print("\n" + "-" * 60)
+    print(f"Polymer            : {p['name']}")
+    print(f"Classification     : {p['type']}")
+    print(f"Biodegradable      : {'Yes' if p['bio'] else 'No'}")
+    print(f"Monomer(s)         : {p['monomers']}")
+    print(f"Properties         : {p['properties']}")
+    print(f"Applications       : {p['applications']}")
+    print("-" * 60)
+
+
+def list_polymers(bio):
+    print("\n" + ("Biodegradable polymers:" if bio else "Common (non-biodegradable) polymers:"))
+    n = 1
+    for p in POLYMERS:
+        if p["bio"] == bio:
+            print(f"  {n}. {p['name']}  [{p['type']}]")
+            n += 1
+
+
+def search_polymer():
+    name = input("\nEnter polymer name (e.g. PVC, PMMA, Teflon, Nylon-6, Nylon-6,6, Polyester,\n"
+                 "Phenol-formaldehyde, Urea-formaldehyde, Buna-N, Buna-S, PLA, PHBV): ")
+    p = find_polymer(name)
+    if p is None:
+        print(f'Polymer "{name}" was not found in the database. Use option 2 or 3 to see the list.')
+    else:
+        print_polymer(p)
+
+
+def show_all_details(bio):
+    for p in POLYMERS:
+        if p["bio"] == bio:
+            print_polymer(p)
+
+
+def main():
+    while True:
+        print("\n=============================================")
+        print("     POLYMER IDENTIFICATION SYSTEM")
+        print("=============================================")
+        print("1. Identify a polymer by name")
+        print("2. List the common polymers")
+        print("3. List biodegradable polymers")
+        print("4. Show full details of all common polymers")
+        print("5. Show full details of all biodegradable polymers")
+        print("0. Exit")
+        choice = input("Enter your choice: ").strip()
+        if choice == "1":
+            search_polymer()
+        elif choice == "2":
+            list_polymers(False)
+        elif choice == "3":
+            list_polymers(True)
+        elif choice == "4":
+            show_all_details(False)
+        elif choice == "5":
+            show_all_details(True)
+        elif choice == "0":
+            print("Goodbye!")
+            break
+        else:
+            print("Invalid choice. Try again.")
+
+
+if __name__ == "__main__":
+    main()
