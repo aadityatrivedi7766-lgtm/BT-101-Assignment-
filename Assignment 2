@@ -1,0 +1,157 @@
+"""BT-101 Engineering Chemistry - Programming Assignment 2
+Boiler Water Treatment and Softening (Unit II)
+
+Part A : Lime-Soda process - theoretical lime and soda requirement
+Part B : Menu-driven explanation / comparison of
+         Lime-Soda, Zeolite and Ion Exchange softening methods
+
+Formulae (hardness expressed as CaCO3 equivalent, mg/L):
+  CaCO3 equivalent = (salt amount x 100) / molar mass of salt
+  Lime (mg/L) = 74/100  x [ Ca(HCO3)2 + 2 x Mg(HCO3)2 + MgSO4 + MgCl2 ]
+  Soda (mg/L) = 106/100 x [ CaSO4 + CaCl2 + MgSO4 + MgCl2 ]
+  (74 = Ca(OH)2, 106 = Na2CO3, 100 = CaCO3). Reagents assumed 100% pure.
+
+Run : python assignment2_lime_soda_softening.py
+"""
+
+
+def read_number(prompt, allow_zero=False):
+    while True:
+        try:
+            x = float(input(prompt))
+            if x > 0 or (allow_zero and x == 0):
+                return x
+        except ValueError:
+            pass
+        print("  Invalid input. Please enter "
+              + ("0 or a positive number." if allow_zero else "a number greater than 0."))
+
+
+# molar masses (g/mol)
+MOLAR_MASS = {
+    "Ca(HCO3)2": 162.0, "Mg(HCO3)2": 146.0, "CaSO4": 136.0,
+    "MgSO4": 120.0, "CaCl2": 111.0, "MgCl2": 95.0,
+}
+
+
+def lime_soda_calculation():
+    print("\n--- Lime-Soda Process: Chemical Requirement ---")
+    volume = read_number("Volume of water to be treated (litres)        : ")
+    print("\nEnter the amount of each salt present in mg/L (enter 0 if absent):")
+    amounts = {}
+    for salt in ["Ca(HCO3)2", "Mg(HCO3)2", "CaSO4", "MgSO4", "CaCl2", "MgCl2"]:
+        amounts[salt] = read_number(f"  {salt:<10} : ", allow_zero=True)
+
+    # convert to CaCO3 equivalents (mg/L)
+    eq = {s: amounts[s] * 100.0 / MOLAR_MASS[s] for s in amounts}
+
+    temporary = eq["Ca(HCO3)2"] + eq["Mg(HCO3)2"]
+    permanent = eq["CaSO4"] + eq["MgSO4"] + eq["CaCl2"] + eq["MgCl2"]
+
+    lime_mg_l = 74.0 / 100.0 * (eq["Ca(HCO3)2"] + 2 * eq["Mg(HCO3)2"] + eq["MgSO4"] + eq["MgCl2"])
+    soda_mg_l = 106.0 / 100.0 * (eq["CaSO4"] + eq["CaCl2"] + eq["MgSO4"] + eq["MgCl2"])
+
+    lime_kg = lime_mg_l * volume / 1e6      # mg/L x L = mg ; /1e6 = kg
+    soda_kg = soda_mg_l * volume / 1e6
+
+    print("\n------------------- RESULT -------------------")
+    print(f"Temporary hardness : {temporary:.2f} mg/L as CaCO3")
+    print(f"Permanent hardness : {permanent:.2f} mg/L as CaCO3")
+    print(f"Total hardness     : {temporary + permanent:.2f} mg/L as CaCO3\n")
+    print(f"Theoretical lime  Ca(OH)2 : {lime_mg_l:.2f} mg/L  ->  {lime_kg:.4f} kg for {volume:.2f} L")
+    print(f"Theoretical soda  Na2CO3  : {soda_mg_l:.2f} mg/L  ->  {soda_kg:.4f} kg for {volume:.2f} L")
+    print("----------------------------------------------")
+    print(f"TOTAL chemical requirement: {lime_kg + soda_kg:.4f} kg  ({lime_mg_l + soda_mg_l:.2f} mg/L)")
+    print("----------------------------------------------")
+    print("Note: values are theoretical and assume 100% pure lime and soda.")
+
+
+def show_lime_soda():
+    print("""
+=== LIME-SODA PROCESS ===
+Working principle:
+  Hardness-causing Ca2+ and Mg2+ ions are converted into insoluble CaCO3 and
+  Mg(OH)2 by adding calculated amounts of lime Ca(OH)2 (removes temporary
+  hardness and Mg salts) and soda ash Na2CO3 (removes permanent Ca hardness).
+  The precipitates settle and are removed by sedimentation and filtration.
+  Cold process works at room temperature; hot process at 80-150 C.
+Major advantages:
+  - Economical; chemicals are cheap and easily available.
+  - Process is simple and suited to large-scale treatment.
+  - Also reduces dissolved minerals and alkalinity; improves corrosion resistance
+    of the treated water and removes some iron and manganese.
+  - Treated water of about 15-30 ppm hardness is obtained (lower in hot process).""")
+
+
+def show_zeolite():
+    print("""
+=== ZEOLITE (PERMUTIT) PROCESS ===
+Working principle:
+  Hard water passes through a bed of sodium zeolite (hydrated sodium
+  aluminosilicate, Na2Ze). Ca2+ and Mg2+ ions exchange with Na+:
+      Na2Ze + Ca2+  ->  CaZe + 2Na+
+  When exhausted, the bed is regenerated with 10% brine (NaCl) solution.
+Major advantages:
+  - Produces water of very low hardness (about 0-2 ppm).
+  - Equipment is compact, easy to operate and needs no sludge handling.
+  - Quick, continuous process; regeneration is simple and cheap.
+  - Works with varying hardness of the incoming water.
+Limitation: does not remove turbidity, acidity or total dissolved solids.""")
+
+
+def show_ion_exchange():
+    print("""
+=== ION EXCHANGE (DEMINERALISATION) PROCESS ===
+Working principle:
+  Water passes first through a cation exchange resin (R-H+), which swaps all
+  cations (Ca2+, Mg2+, Na+) for H+, and then through an anion exchange resin
+  (R'-OH-), which swaps all anions (Cl-, SO4 2-, HCO3-) for OH-. The H+ and OH-
+  combine to give pure water. Resins are regenerated with dilute acid (HCl or
+  H2SO4) and dilute NaOH respectively.
+Major advantages:
+  - Gives demineralised water of very high purity (hardness near 0 ppm).
+  - Removes all ions, so it is suitable for high-pressure boilers.
+  - Suitable for treating highly acidic or alkaline water.
+Limitation: costly equipment and chemicals; turbid water must be pre-filtered.""")
+
+
+def show_comparison():
+    rows = [
+        ("Feature", "Lime-Soda", "Zeolite", "Ion Exchange"),
+        ("Principle", "Precipitation", "Na+ exchange", "H+ / OH- exchange"),
+        ("Residual hardness", "15-30 ppm", "0-2 ppm", "~0 ppm"),
+        ("Sludge formed", "Yes (large)", "No", "No"),
+        ("Cost", "Low", "Moderate", "High"),
+        ("Regenerant", "Not required", "NaCl brine", "Acid and alkali"),
+        ("Removes all ions", "No", "No (only Ca, Mg)", "Yes"),
+        ("Best suited for", "Large plants", "Low/medium pressure", "High-pressure boilers"),
+    ]
+    print("\n=== COMPARISON OF SOFTENING METHODS ===")
+    for i, r in enumerate(rows):
+        print(f"{r[0]:<22}{r[1]:<26}{r[2]:<24}{r[3]}")
+        if i == 0:
+            print("-" * 95)
+
+
+def main():
+    actions = {"1": lime_soda_calculation, "2": show_lime_soda, "3": show_zeolite,
+               "4": show_ion_exchange, "5": show_comparison}
+    while True:
+        print("\n=============================================")
+        print("   BOILER WATER TREATMENT AND SOFTENING")
+        print("=============================================")
+        print("1. Lime-Soda requirement calculator")
+        print("2. Explain Lime-Soda process")
+        print("3. Explain Zeolite process")
+        print("4. Explain Ion Exchange process")
+        print("5. Compare all three methods")
+        print("0. Exit")
+        choice = input("Enter your choice: ").strip()
+        if choice == "0":
+            print("Goodbye!")
+            break
+        actions.get(choice, lambda: print("Invalid choice. Try again."))()
+
+
+if __name__ == "__main__":
+    main()
