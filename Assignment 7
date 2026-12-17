@@ -1,0 +1,64 @@
+"""BT-101 Engineering Chemistry - Programming Assignment 7
+Beer-Lambert Law Calculator (UV Spectroscopy)
+
+Beer-Lambert law :  A = e x c x l
+  A = absorbance (no unit)
+  e = molar absorptivity (epsilon), L mol^-1 cm^-1
+  c = concentration, mol/L
+  l = path length, cm
+Task : take A, e and l as input and calculate  c = A / (e x l)
+
+Run : python assignment7_beer_lambert.py
+"""
+
+
+def read_number(prompt, allow_zero=False):
+    while True:
+        try:
+            x = float(input(prompt))
+            if x > 0 or (allow_zero and x == 0):
+                return x
+        except ValueError:
+            pass
+        print("  Invalid input. Please enter a number "
+              + ("0 or more." if allow_zero else "greater than 0."))
+
+
+def calculate():
+    print("\n--- Concentration from Beer-Lambert Law ---")
+    a = read_number("Enter absorbance, A (no unit)                  : ", allow_zero=True)
+    eps = read_number("Enter molar absorptivity, e (L mol^-1 cm^-1)   : ")
+    l = read_number("Enter path length, l (cm, usually 1)           : ")
+
+    c = a / (eps * l)   # mol/L
+
+    print("\nc = A / (e x l)")
+    print(f"  = {a:g} / ({eps:g} x {l:g})")
+    print(f"  = {c:.4e} mol/L")
+    print(f"  = {c * 1000:.6f} mmol/L (mM)")
+    print(f"  = {c * 1e6:.6f} umol/L (uM)")
+
+    if a > 2.0:
+        print("\nNote: absorbance above about 2 is outside the reliable range of the law;\n"
+              "dilute the sample and measure again.")
+
+
+def main():
+    while True:
+        print("\n=============================================")
+        print("   BEER-LAMBERT LAW CALCULATOR (A = e c l)")
+        print("=============================================")
+        print("1. Calculate concentration")
+        print("0. Exit")
+        choice = input("Enter your choice: ").strip()
+        if choice == "1":
+            calculate()
+        elif choice == "0":
+            print("Goodbye!")
+            break
+        else:
+            print("Invalid choice. Try again.")
+
+
+if __name__ == "__main__":
+    main()
